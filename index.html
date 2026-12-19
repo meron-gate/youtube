@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>مشغل يوتيوب المتدرج</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      min-height: -webkit-fill-available;
+      overflow: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      /* تدرج لوني خمري متغير باستمرار */
+      background: linear-gradient(-45deg, #2b0510, #590d22, #800f2f, #4a071c, #6b0f2b);
+      background-size: 400% 400%;
+      animation: burgundyWave 10s ease infinite;
+      color: #fff;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+
+    @keyframes burgundyWave {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* الصندوق يملأ كامل مساحة المتصفح */
+    .full-box {
+      width: 100%;
+      height: 100%;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(35, 4, 14, 0.45);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    h1 {
+      font-size: 1.2rem;
+      margin-bottom: 14px;
+      color: #ffe3ec;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+      max-width: 600px;
+      margin: 0 auto 12px auto;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 180, 200, 0.35);
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-size: 0.95rem;
+      outline: none;
+      direction: ltr;
+      text-align: left;
+    }
+
+    input[type="text"]::placeholder {
+      color: rgba(255, 225, 235, 0.65);
+      text-align: right;
+      direction: rtl;
+    }
+
+    input[type="text"]:focus {
+      border-color: #ff8fa3;
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    button {
+      padding: 12px 18px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #a4133c, #c9184a);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+      white-space: nowrap;
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    .error-msg {
+      display: none;
+      color: #ffb3c1;
+      font-size: 0.85rem;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .yt-embed-box {
+      display: none;
+      position: relative;
+      width: 100%;
+      max-width: 850px;
+      margin: 6px auto 0 auto;
+      aspect-ratio: 16 / 9;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 180, 200, 0.35);
+      background: #000;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .yt-embed-box iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="full-box">
+    <h1>الصق رابط يوتيوب للتشغيل</h1>
+
+    <div class="input-group">
+      <input type="text" id="ytInput" placeholder="ضع رابط الفيديو هنا..." />
+      <button onclick="openYoutube()">تشغيل</button>
+    </div>
+
+    <div id="errorMsg" class="error-msg">الرجاء إدخال رابط يوتيوب صحيح</div>
+
+    <div id="ytEmbedBox" class="yt-embed-box">
+      <iframe
+        id="ytIframe"
+        referrerpolicy="strict-origin-when-cross-origin"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+        allowfullscreen>
+      </iframe>
+    </div>
+  </div>
+
+  <script>
+    function extractVideoID(url) {
+      const regExp = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
+      const match = url.trim().match(regExp);
+      return match ? match[1] : null;
+    }
+
+    function openYoutube() {
+      const input = document.getElementById('ytInput').value;
+      const errorMsg = document.getElementById('errorMsg');
+      const embedBox = document.getElementById('ytEmbedBox');
+      const iframe = document.getElementById('ytIframe');
+
+      const videoId = extractVideoID(input);
+
+      if (videoId) {
+        errorMsg.style.display = 'none';
+        iframe.src = 'https://www.' + 'youtube-nocookie.com' + '/embed/' + videoId + '?autoplay=1&rel=0';
+        embedBox.style.display = 'block';
+      } else {
+        embedBox.style.display = 'none';
+        iframe.src = '';
+        errorMsg.style.display = 'block';
+      }
+    }
+
+    document.getElementById('ytInput').addEventListener('keypress', function (e) {
+      if (e.key === 'Enter') {
+        openYoutube();
+      }
+    });
+  </script>
+
+</body>
+</html>
