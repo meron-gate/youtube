@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>مشغل يوتيوب المتدرج</title>
+  <title>بحث وتشغيل يوتيوب</title>
   <style>
     * {
       box-sizing: border-box;
@@ -14,17 +14,15 @@
 
     html, body {
       width: 100%;
-      height: 100%;
       min-height: 100vh;
       min-height: 100dvh;
       min-height: -webkit-fill-available;
-      overflow: hidden;
+      overflow-x: hidden;
     }
 
     body {
       display: flex;
       flex-direction: column;
-      /* تدرج لوني خمري متغير باستمرار */
       background: linear-gradient(-45deg, #2b0510, #590d22, #800f2f, #4a071c, #6b0f2b);
       background-size: 400% 400%;
       animation: burgundyWave 10s ease infinite;
@@ -38,16 +36,14 @@
       100% { background-position: 0% 50%; }
     }
 
-    /* الصندوق يملأ كامل مساحة المتصفح */
     .full-box {
       width: 100%;
-      height: 100%;
+      min-height: 100dvh;
       flex: 1;
       display: flex;
       flex-direction: column;
-      justify-content: center;
       padding: 16px;
-      background: rgba(35, 4, 14, 0.45);
+      background: rgba(35, 4, 14, 0.48);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
     }
@@ -64,7 +60,7 @@
       display: flex;
       gap: 8px;
       width: 100%;
-      max-width: 600px;
+      max-width: 700px;
       margin: 0 auto 12px auto;
     }
 
@@ -77,14 +73,10 @@
       color: #fff;
       font-size: 0.95rem;
       outline: none;
-      direction: ltr;
-      text-align: left;
     }
 
     input[type="text"]::placeholder {
       color: rgba(255, 225, 235, 0.65);
-      text-align: right;
-      direction: rtl;
     }
 
     input[type="text"]:focus {
@@ -109,10 +101,10 @@
       transform: scale(0.96);
     }
 
-    .error-msg {
+    .status-msg {
       display: none;
       color: #ffb3c1;
-      font-size: 0.85rem;
+      font-size: 0.88rem;
       text-align: center;
       margin-bottom: 10px;
     }
@@ -122,7 +114,7 @@
       position: relative;
       width: 100%;
       max-width: 850px;
-      margin: 6px auto 0 auto;
+      margin: 4px auto 14px auto;
       aspect-ratio: 16 / 9;
       border-radius: 16px;
       overflow: hidden;
@@ -139,19 +131,74 @@
       height: 100%;
       border: 0;
     }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 12px;
+      width: 100%;
+      max-width: 850px;
+      margin: 0 auto;
+      overflow-y: auto;
+      padding-bottom: 20px;
+    }
+
+    .result-card {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 180, 200, 0.22);
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.2s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .result-card:hover, .result-card:active {
+      background: rgba(255, 255, 255, 0.16);
+      transform: translateY(-2px);
+    }
+
+    .result-card img {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      background: #1a030a;
+    }
+
+    .result-info {
+      padding: 10px;
+    }
+
+    .result-title {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #fff;
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .result-channel {
+      font-size: 0.76rem;
+      color: #ffb3c1;
+      margin-top: 4px;
+    }
   </style>
 </head>
 <body>
 
   <div class="full-box">
-    <h1>الصق رابط يوتيوب للتشغيل</h1>
+    <h1>ابحث في يوتيوب أو الصق الرابط</h1>
 
     <div class="input-group">
-      <input type="text" id="ytInput" placeholder="ضع رابط الفيديو هنا..." />
-      <button onclick="openYoutube()">تشغيل</button>
+      <input type="text" id="ytInput" placeholder="اكتب اسم الفيديو أو الصق الرابط..." />
+      <button onclick="handleAction()">بحث / تشغيل</button>
     </div>
 
-    <div id="errorMsg" class="error-msg">الرجاء إدخال رابط يوتيوب صحيح</div>
+    <div id="statusMsg" class="status-msg"></div>
 
     <div id="ytEmbedBox" class="yt-embed-box">
       <iframe
@@ -161,37 +208,98 @@
         allowfullscreen>
       </iframe>
     </div>
+
+    <div id="resultsGrid" class="results-grid"></div>
   </div>
 
   <script>
+    const API_KEY = 'AIzaSyBbWE_aTXj8MppW8aAYow4mzl1470ndzAw';
+
     function extractVideoID(url) {
       const regExp = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
       const match = url.trim().match(regExp);
       return match ? match[1] : null;
     }
 
-    function openYoutube() {
-      const input = document.getElementById('ytInput').value;
-      const errorMsg = document.getElementById('errorMsg');
+    function playVideo(videoId) {
       const embedBox = document.getElementById('ytEmbedBox');
       const iframe = document.getElementById('ytIframe');
+      iframe.src = 'https://www.' + 'youtube-nocookie.com' + '/embed/' + videoId + '?autoplay=1&rel=0';
+      embedBox.style.display = 'block';
+      embedBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    async function searchYoutube(query) {
+      const statusMsg = document.getElementById('statusMsg');
+      const resultsGrid = document.getElementById('resultsGrid');
+
+      statusMsg.textContent = 'جاري البحث...';
+      statusMsg.style.display = 'block';
+      resultsGrid.innerHTML = '';
+
+      try {
+        const endpoint = `https://googleapis.com{encodeURIComponent(query)}&key=${API_KEY}`;
+        const response = await fetch(endpoint);
+        const data = await response.json();
+
+        if (data.error) {
+          statusMsg.textContent = 'خطأ في المفتاح أو الحصة اليومية: ' + data.error.message;
+          return;
+        }
+
+        if (!data.items || data.items.length === 0) {
+          statusMsg.textContent = 'لم يتم العثور على نتائج.';
+          return;
+        }
+
+        statusMsg.style.display = 'none';
+
+        data.items.forEach(item => {
+          const videoId = item.id.videoId;
+          const title = item.snippet.title;
+          const channel = item.snippet.channelTitle;
+          const thumb = item.snippet.thumbnails.medium.url;
+
+          const card = document.createElement('div');
+          card.className = 'result-card';
+          card.onclick = () => playVideo(videoId);
+
+          card.innerHTML = `
+            <img src="${thumb}" alt="">
+            <div class="result-info">
+              <div class="result-title">${title}</div>
+              <div class="result-channel">${channel}</div>
+            </div>
+          `;
+          resultsGrid.appendChild(card);
+        });
+      } catch (err) {
+        statusMsg.textContent = 'تعذر الاتصال بالخادم، تأكد من اتصال الإنترنت.';
+      }
+    }
+
+    function handleAction() {
+      const input = document.getElementById('ytInput').value.trim();
+      const statusMsg = document.getElementById('statusMsg');
+
+      if (!input) {
+        statusMsg.textContent = 'الرجاء كتابة كلمة للبحث أو لصق رابط.';
+        statusMsg.style.display = 'block';
+        return;
+      }
 
       const videoId = extractVideoID(input);
-
       if (videoId) {
-        errorMsg.style.display = 'none';
-        iframe.src = 'https://www.' + 'youtube-nocookie.com' + '/embed/' + videoId + '?autoplay=1&rel=0';
-        embedBox.style.display = 'block';
+        statusMsg.style.display = 'none';
+        playVideo(videoId);
       } else {
-        embedBox.style.display = 'none';
-        iframe.src = '';
-        errorMsg.style.display = 'block';
+        searchYoutube(input);
       }
     }
 
     document.getElementById('ytInput').addEventListener('keypress', function (e) {
       if (e.key === 'Enter') {
-        openYoutube();
+        handleAction();
       }
     });
   </script>
