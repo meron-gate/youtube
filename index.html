@@ -238,12 +238,14 @@
       resultsGrid.innerHTML = '';
 
       try {
-        const endpoint = `https://googleapis.com{encodeURIComponent(query)}&key=${API_KEY}`;
+        const baseUrl = 'https://www.' + 'googleapis.com' + '/youtube/v3/search';
+        const endpoint = `${baseUrl}?part=snippet&type=video&maxResults=12&q=${encodeURIComponent(query)}&key=${API_KEY}`;
+        
         const response = await fetch(endpoint);
         const data = await response.json();
 
         if (data.error) {
-          statusMsg.textContent = 'خطأ في المفتاح أو الحصة اليومية: ' + data.error.message;
+          statusMsg.textContent = 'خطأ من يوتيوب: ' + data.error.message;
           return;
         }
 
